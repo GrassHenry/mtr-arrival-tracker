@@ -28,6 +28,8 @@ export const MESSAGES: Record<
     hideAllLines: string;
     firstTrainAt: string;
     lastTrainAt: string;
+    mapTitle: string;
+    mapLoading: string;
   }
 > = {
   en: {
@@ -57,6 +59,8 @@ export const MESSAGES: Record<
     hideAllLines: "Hide all lines",
     firstTrainAt: "First train at {time}",
     lastTrainAt: "Last train departs at {time}",
+    mapTitle: "MTR Network Map",
+    mapLoading: "Loading map...",
   },
   zhHant: {
     appTitle: "港鐵列車到站時間",
@@ -84,5 +88,7 @@ export const MESSAGES: Record<
     hideAllLines: "隱藏所有路線",
     firstTrainAt: "首班車將於 {time} 開出",
     lastTrainAt: "尾班車將於 {time} 開出",
+    mapTitle: "港鐵路綫圖",
+    mapLoading: "正在載入地圖...",
   },
 };

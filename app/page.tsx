@@ -1,10 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   SearchableSelect,
   type SearchableSelectOption,
 } from "@/components/SearchableSelect";
+
+const MtrMap = dynamic(() => import("@/components/MtrMap"), {
+  ssr: false,
+});
 import { MESSAGES, type Language } from "@/lib/i18n";
 import {
   MTR_LINES,
@@ -486,6 +491,66 @@ export default function Home() {
     setError(null);
   }
 
+  function handleMapStationClick(stationCode: string) {
+    const lines = getLinesForStation(stationCode);
+    if (lines.length === 0) {
+      return;
+    }
+
+    if (lines.length === 1) {
+      const nextLine = lines[0];
+      setSelectedLine(nextLine);
+      setSelectedStation(stationCode);
+      setShowAllLines(false);
+      writeStorage(SHOW_ALL_STORAGE_KEY, "false");
+      writeStorage(
+        SELECTION_STORAGE_KEY,
+        JSON.stringify({ line: nextLine, station: stationCode }),
+      );
+      setLoading(true);
+      setError(null);
+      return;
+    }
+
+    // Interchange station (lines.length > 1)
+    if (stationCode !== selectedStation) {
+      const nextLine = lines.includes(selectedLine) ? selectedLine : lines[0];
+      setSelectedLine(nextLine);
+      setSelectedStation(stationCode);
+      setShowAllLines(true);
+      writeStorage(SHOW_ALL_STORAGE_KEY, "true");
+      writeStorage(
+        SELECTION_STORAGE_KEY,
+        JSON.stringify({ line: nextLine, station: stationCode }),
+      );
+      setLoading(true);
+      setError(null);
+      return;
+    }
+
+    // Repeat click on the same interchange station
+    if (showAllLines) {
+      const nextLine = lines[0];
+      setSelectedLine(nextLine);
+      setShowAllLines(false);
+      writeStorage(SHOW_ALL_STORAGE_KEY, "false");
+      writeStorage(
+        SELECTION_STORAGE_KEY,
+        JSON.stringify({ line: nextLine, station: stationCode }),
+      );
+    } else {
+      const currentIdx = lines.indexOf(selectedLine);
+      const nextLine = lines[(currentIdx + 1) % lines.length];
+      setSelectedLine(nextLine);
+      writeStorage(
+        SELECTION_STORAGE_KEY,
+        JSON.stringify({ line: nextLine, station: stationCode }),
+      );
+    }
+    setLoading(true);
+    setError(null);
+  }
+
   function handleManualRefresh() {
     fetchSchedule(selectedLine, selectedStation, effectiveShowAll, true);
   }
@@ -566,6 +631,20 @@ export default function Home() {
             emptyText={t.noResults}
           />
         </div>
+      </section>
+
+      <section aria-label={t.mapTitle} className="space-y-2">
+        <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          {t.mapTitle}
+        </h2>
+        <MtrMap
+          selectedLine={selectedLine}
+          selectedStation={selectedStation}
+          showAllLines={effectiveShowAll}
+          lang={lang}
+          ariaLabel={t.mapTitle}
+          onStationClick={handleMapStationClick}
+        />
       </section>
 
       {isInterchange && (
