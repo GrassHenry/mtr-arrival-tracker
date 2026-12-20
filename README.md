@@ -2,6 +2,10 @@
 
 A local Next.js (App Router) web application for tracking real-time Hong Kong MTR next-train arrivals. It features a bilingual English / Traditional Chinese (`EN` / `繁中`) interface, persistent line/station selection and language preference, live service delay alerts, and an auto-refreshing arrival board for all 10 MTR lines.
 
+## Screenshot
+
+(add a screenshot here)
+
 ## Run Locally
 
 ```bash
