@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  SearchableSelect,
+  type SearchableSelectOption,
+} from "@/components/SearchableSelect";
 import { MESSAGES, type Language } from "@/lib/i18n";
 import {
   MTR_LINES,
@@ -206,6 +210,28 @@ export default function Home() {
     [selectedLine],
   );
 
+  const lineOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      MTR_LINES.map((line) => ({
+        value: line.code,
+        label: `${lang === "zhHant" ? line.nameZh : line.nameEn} (${line.code})`,
+        searchTerms: [line.nameEn, line.nameZh, line.code],
+        color: line.color,
+      })),
+    [lang],
+  );
+
+  const stationOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      stations.map((station) => ({
+        value: station.code,
+        label: lang === "zhHant" ? station.nameZh : station.nameEn,
+        sublabel: station.code,
+        searchTerms: [station.nameEn, station.nameZh, station.code],
+      })),
+    [stations, lang],
+  );
+
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const savedLang = loadStoredLanguage();
@@ -322,8 +348,14 @@ export default function Home() {
   function handleLineChange(nextLine: string) {
     setSelectedLine(nextLine);
     const nextStations = getStationsForLine(nextLine);
-    const nextStation =
-      nextStations.length > 0 ? nextStations[0].code : DEFAULT_STATION;
+    const keepsCurrentStation = nextStations.some(
+      (station) => station.code === selectedStation,
+    );
+    const nextStation = keepsCurrentStation
+      ? selectedStation
+      : nextStations.length > 0
+        ? nextStations[0].code
+        : DEFAULT_STATION;
     setSelectedStation(nextStation);
     writeStorage(
       SELECTION_STORAGE_KEY,
@@ -396,42 +428,33 @@ export default function Home() {
       </header>
 
       <section className="grid grid-cols-1 gap-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900/50">
-        <label className="flex flex-col gap-1.5 text-sm">
+        <div className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium text-zinc-700 dark:text-zinc-300">
             {t.lineLabel}
           </span>
-          <select
-            aria-label="Select MTR line"
+          <SearchableSelect
+            options={lineOptions}
             value={selectedLine}
-            onChange={(e) => handleLineChange(e.target.value)}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm focus:border-zinc-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-          >
-            {MTR_LINES.map((line) => (
-              <option key={line.code} value={line.code}>
-                {lang === "zhHant" ? line.nameZh : line.nameEn} ({line.code})
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={handleLineChange}
+            placeholder={t.searchLinePlaceholder}
+            ariaLabel={t.lineLabel}
+            emptyText={t.noResults}
+          />
+        </div>
 
-        <label className="flex flex-col gap-1.5 text-sm">
+        <div className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium text-zinc-700 dark:text-zinc-300">
             {t.stationLabel}
           </span>
-          <select
-            aria-label="Select MTR station"
+          <SearchableSelect
+            options={stationOptions}
             value={selectedStation}
-            onChange={(e) => handleStationChange(e.target.value)}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm focus:border-zinc-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-          >
-            {stations.map((station) => (
-              <option key={station.code} value={station.code}>
-                {lang === "zhHant" ? station.nameZh : station.nameEn} (
-                {station.code})
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={handleStationChange}
+            placeholder={t.searchStationPlaceholder}
+            ariaLabel={t.stationLabel}
+            emptyText={t.noResults}
+          />
+        </div>
       </section>
 
       {isDelayed && (

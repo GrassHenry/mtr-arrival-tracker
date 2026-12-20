@@ -21,6 +21,9 @@ export const MESSAGES: Record<
     loadingSchedule: string;
     delayBanner: string;
     noScheduleFallback: string;
+    searchLinePlaceholder: string;
+    searchStationPlaceholder: string;
+    noResults: string;
   }
 > = {
   en: {
@@ -43,6 +46,9 @@ export const MESSAGES: Record<
     delayBanner: "Service delayed — check MTR for details",
     noScheduleFallback:
       "No schedule available for this line and station combination.",
+    searchLinePlaceholder: "Search line...",
+    searchStationPlaceholder: "Search station...",
+    noResults: "No matching results",
   },
   zhHant: {
     appTitle: "港鐵列車到站時間",
@@ -63,5 +69,8 @@ export const MESSAGES: Record<
     loadingSchedule: "正在載入港鐵實時班次...",
     delayBanner: "服務受阻 — 請留意港鐵公告",
     noScheduleFallback: "此路綫及車站組合暫無班次資料。",
+    searchLinePlaceholder: "搜尋路綫...",
+    searchStationPlaceholder: "搜尋車站...",
+    noResults: "找不到符合的結果",
   },
 };
