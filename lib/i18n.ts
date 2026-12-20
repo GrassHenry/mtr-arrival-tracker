@@ -1,0 +1,67 @@
+export type Language = "en" | "zhHant";
+
+export const MESSAGES: Record<
+  Language,
+  {
+    appTitle: string;
+    subtitle: string;
+    lineLabel: string;
+    stationLabel: string;
+    upDirection: string;
+    downDirection: string;
+    destination: string;
+    platform: string;
+    eta: string;
+    due: string;
+    min: string;
+    noTrains: string;
+    refresh: string;
+    refreshing: string;
+    lastUpdated: string;
+    loadingSchedule: string;
+    delayBanner: string;
+    noScheduleFallback: string;
+  }
+> = {
+  en: {
+    appTitle: "MTR Arrival Tracker",
+    subtitle: "Real-time next-train arrivals • Auto-refreshes every 15s",
+    lineLabel: "Line",
+    stationLabel: "Station",
+    upDirection: "UP Direction",
+    downDirection: "DOWN Direction",
+    destination: "Destination",
+    platform: "Platform",
+    eta: "ETA",
+    due: "Due",
+    min: "min",
+    noTrains: "No upcoming trains in this direction.",
+    refresh: "Refresh",
+    refreshing: "Refreshing...",
+    lastUpdated: "Last updated",
+    loadingSchedule: "Loading real-time MTR schedule...",
+    delayBanner: "Service delayed — check MTR for details",
+    noScheduleFallback:
+      "No schedule available for this line and station combination.",
+  },
+  zhHant: {
+    appTitle: "港鐵列車到站時間",
+    subtitle: "實時下一班列車資訊 • 每 15 秒自動更新",
+    lineLabel: "路綫",
+    stationLabel: "車站",
+    upDirection: "上行方向",
+    downDirection: "下行方向",
+    destination: "目的地",
+    platform: "月台",
+    eta: "預計到站",
+    due: "即將到達",
+    min: "分鐘",
+    noTrains: "此方向暫無即將開出列車。",
+    refresh: "重新整理",
+    refreshing: "更新中...",
+    lastUpdated: "最後更新",
+    loadingSchedule: "正在載入港鐵實時班次...",
+    delayBanner: "服務受阻 — 請留意港鐵公告",
+    noScheduleFallback: "此路綫及車站組合暫無班次資料。",
+  },
+};

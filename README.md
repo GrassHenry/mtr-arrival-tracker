@@ -1,11 +1,33 @@
 # MTR Arrival Tracker
 
-A local Next.js (App Router) web application that tracks real-time Hong Kong MTR next-train arrivals. It includes a server-side API proxy route (`app/api/mtr/route.ts`) that forwards requests to the official Hong Kong MTR open data schedule endpoint (`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php`) to avoid browser CORS issues, and a minimal frontend page (`app/page.tsx`) that fetches and displays the raw arrival JSON for a hardcoded test case (Tsuen Wan Line, Central station: `TWL` / `CEN`).
+A local Next.js (App Router) web application for tracking real-time Hong Kong MTR next-train arrivals. It features a bilingual English / Traditional Chinese (`EN` / `繁中`) interface, persistent line/station selection and language preference, live service delay alerts, and an auto-refreshing arrival board for all 10 MTR lines.
 
-## Running Locally
+## Run Locally
 
 ```bash
+npm install
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Run Tests
+
+```bash
+npm test
+```
+
+## Architecture
+
+- **Next.js App Router** with TypeScript and Tailwind CSS.
+- **Server-side API Proxy (`app/api/mtr/route.ts`)**: Forwards requests to the official Hong Kong MTR schedule endpoint to avoid browser CORS restrictions, validates required `line` and `station` (`sta`) parameters, and caches responses in memory for 8 seconds per line/station (`X-Cache: HIT|MISS`) to stay within upstream rate limits.
+- **Static Metadata (`lib/mtr-data.ts`)**: Generated from the official MTR lines and stations CSV (`data/mtr_lines_and_stations.csv`), providing typed line definitions, brand colors, ordered station lists, and bilingual station name lookup.
+- **Client Polling & Persistence (`app/page.tsx`, `lib/i18n.ts`)**: Pure React state with native `fetch` polling every 15 seconds, bilingual UI dictionary, and `localStorage` persistence for language (`mtr-lang`) and last-selected line/station (`mtr-selection`).
+
+## Data Source
+
+Real-time arrival data is provided by Hong Kong MTR / [data.gov.hk](https://data.gov.hk/) open data (`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php`). No API key or authentication is required.
+
+## Disclaimer
+
+This is an unofficial third-party application. Arrival times and service status are provided by Hong Kong MTR open data and are not guaranteed to be accurate.
