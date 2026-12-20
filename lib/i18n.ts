@@ -30,6 +30,17 @@ export const MESSAGES: Record<
     lastTrainAt: string;
     mapTitle: string;
     mapLoading: string;
+    tabBoard: string;
+    tabPlanner: string;
+    fromStation: string;
+    toStation: string;
+    sameStationNote: string;
+    noRouteFound: string;
+    transferAt: string;
+    estimatedTotal: string;
+    estimateDisclaimer: string;
+    stopsLabel: string;
+    firstWaitLabel: string;
   }
 > = {
   en: {
@@ -61,6 +72,18 @@ export const MESSAGES: Record<
     lastTrainAt: "Last train departs at {time}",
     mapTitle: "MTR Network Map",
     mapLoading: "Loading map...",
+    tabBoard: "Arrival board",
+    tabPlanner: "Route planner",
+    fromStation: "From",
+    toStation: "To",
+    sameStationNote: "Origin and destination are the same station.",
+    noRouteFound: "No route found between the selected stations.",
+    transferAt: "Transfer at {station} (~{walk} min walk + {wait} min wait)",
+    estimatedTotal: "Estimated total: {minutes} min (includes waiting and transfer)",
+    estimateDisclaimer:
+      "Estimates only. Actual journey times depend on train frequency and walking speed.",
+    stopsLabel: "{count} stops",
+    firstWaitLabel: "Est. initial wait: {minutes} min",
   },
   zhHant: {
     appTitle: "港鐵列車到站時間",
@@ -90,5 +113,17 @@ export const MESSAGES: Record<
     lastTrainAt: "尾班車將於 {time} 開出",
     mapTitle: "港鐵路綫圖",
     mapLoading: "正在載入地圖...",
+    tabBoard: "到站時間",
+    tabPlanner: "路線規劃",
+    fromStation: "出發站",
+    toStation: "目的地",
+    sameStationNote: "出發站與目的地相同。",
+    noRouteFound: "找不到兩站之間的路線。",
+    transferAt: "於 {station} 轉乘（步行約 {walk} 分鐘 + 候車約 {wait} 分鐘）",
+    estimatedTotal: "預計總時間：{minutes} 分鐘（包括候車及轉乘）",
+    estimateDisclaimer:
+      "僅供參考。實際行程時間視乎列車班次及步行速度而定。",
+    stopsLabel: "{count} 站",
+    firstWaitLabel: "預計首段候車：{minutes} 分鐘",
   },
 };

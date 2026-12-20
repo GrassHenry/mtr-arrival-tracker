@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RoutePlannerTab } from "@/components/RoutePlannerTab";
 import {
   SearchableSelect,
   type SearchableSelectOption,
@@ -33,6 +34,9 @@ const MAX_ROWS_PER_DIRECTION = 4;
 const LANG_STORAGE_KEY = "mtr-lang";
 const SELECTION_STORAGE_KEY = "mtr-selection";
 const SHOW_ALL_STORAGE_KEY = "mtr-show-all";
+const TAB_STORAGE_KEY = "mtr-tab";
+
+type ActiveTab = "board" | "planner";
 
 interface MtrTrainEntry {
   seq?: string;
@@ -112,6 +116,10 @@ function loadStoredLanguage(): Language {
 
 function loadStoredShowAll(): boolean {
   return readStorage(SHOW_ALL_STORAGE_KEY) === "true";
+}
+
+function loadStoredTab(): ActiveTab {
+  return readStorage(TAB_STORAGE_KEY) === "planner" ? "planner" : "board";
 }
 
 function loadStoredSelection(): StoredSelection {
@@ -242,6 +250,7 @@ export default function Home() {
   const [selectedLine, setSelectedLine] = useState(DEFAULT_LINE);
   const [selectedStation, setSelectedStation] = useState(DEFAULT_STATION);
   const [showAllLines, setShowAllLines] = useState(false);
+  const [activeTab, setActiveTab] = useState<ActiveTab>("board");
   const [hydrated, setHydrated] = useState(false);
   const [schedule, setSchedule] = useState<MtrStationSchedule | null>(null);
   const [allLinesData, setAllLinesData] = useState<StationFanoutLine[] | null>(
@@ -300,10 +309,12 @@ export default function Home() {
       const savedLang = loadStoredLanguage();
       const savedSelection = loadStoredSelection();
       const savedShowAll = loadStoredShowAll();
+      const savedTab = loadStoredTab();
       setLang(savedLang);
       setSelectedLine(savedSelection.line);
       setSelectedStation(savedSelection.station);
       setShowAllLines(savedShowAll);
+      setActiveTab(savedTab);
       setHydrated(true);
     }, 0);
 
@@ -461,6 +472,11 @@ export default function Home() {
     setError(null);
   }
 
+  function handleTabChange(nextTab: ActiveTab) {
+    setActiveTab(nextTab);
+    writeStorage(TAB_STORAGE_KEY, nextTab);
+  }
+
   function handleLineChange(nextLine: string) {
     setSelectedLine(nextLine);
     const nextStations = getStationsForLine(nextLine);
@@ -603,7 +619,41 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="grid grid-cols-1 gap-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900/50">
+      <nav
+        aria-label="Primary tabs"
+        className="flex gap-2 border-b border-zinc-200 dark:border-zinc-800"
+      >
+        <button
+          type="button"
+          onClick={() => handleTabChange("board")}
+          aria-current={activeTab === "board" ? "page" : undefined}
+          className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
+            activeTab === "board"
+              ? "border-zinc-900 text-zinc-900 dark:border-zinc-100 dark:text-zinc-100"
+              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+          }`}
+        >
+          {t.tabBoard}
+        </button>
+        <button
+          type="button"
+          onClick={() => handleTabChange("planner")}
+          aria-current={activeTab === "planner" ? "page" : undefined}
+          className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
+            activeTab === "planner"
+              ? "border-zinc-900 text-zinc-900 dark:border-zinc-100 dark:text-zinc-100"
+              : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+          }`}
+        >
+          {t.tabPlanner}
+        </button>
+      </nav>
+
+      {activeTab === "planner" ? (
+        <RoutePlannerTab lang={lang} defaultFrom={selectedStation} />
+      ) : (
+        <>
+          <section className="grid grid-cols-1 gap-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900/50">
         <div className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium text-zinc-700 dark:text-zinc-300">
             {t.lineLabel}
@@ -780,6 +830,8 @@ export default function Home() {
             );
           })}
         </div>
+      )}
+        </>
       )}
     </main>
   );

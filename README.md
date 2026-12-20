@@ -29,6 +29,7 @@ npm test
 - **Static Metadata (`lib/mtr-data.ts`)**: Generated from the official MTR lines and stations CSV (`data/mtr_lines_and_stations.csv`), providing typed line definitions, brand colors, ordered station lists, and bilingual station name lookup.
 - **Client Polling & Persistence (`app/page.tsx`, `lib/i18n.ts`)**: Pure React state with native `fetch` polling every 15 seconds, bilingual UI dictionary, and `localStorage` persistence for language (`mtr-lang`) and last-selected line/station (`mtr-selection`).
 - **Accessible Combobox (`components/SearchableSelect.tsx`)**: Custom keyboard- and mouse-accessible searchable combobox for line and station selection with zero extra dependencies.
+- **Route Planner (`lib/route-planner.ts`, `lib/travel-time.ts`)**: Client-side Dijkstra shortest-path planner across `(station, line)` nodes. Segment travel times are derived from live `ttnt` differences between consecutive stations when available (cached 30s, falling back to `2 min/hop`); interchange walking time is set to `0 min` (no public machine-readable MTR transfer-time dataset exists); transfer and initial wait times come from live `/api/mtr` responses with per-line average headway fallbacks. All total times are estimates.
 
 ## Data Source
 
