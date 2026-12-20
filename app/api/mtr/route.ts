@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 
 const MTR_SCHEDULE_URL =
   "https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php";
+const CACHE_TTL_MS = 8_000;
+
+interface CacheEntry {
+  data: unknown;
+  expiresAt: number;
+}
+
+const scheduleCache = new Map<string, CacheEntry>();
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -18,6 +26,19 @@ export async function GET(request: NextRequest) {
       },
       { status: 400 },
     );
+  }
+
+  const cacheKey = `${line}-${station}`;
+  const now = Date.now();
+  const cached = scheduleCache.get(cacheKey);
+
+  if (cached && cached.expiresAt > now) {
+    return NextResponse.json(cached.data, {
+      status: 200,
+      headers: {
+        "X-Cache": "HIT",
+      },
+    });
   }
 
   const upstreamUrl = new URL(MTR_SCHEDULE_URL);
@@ -46,7 +67,12 @@ export async function GET(request: NextRequest) {
           status: response.status,
           details: errorBody,
         },
-        { status: response.status },
+        {
+          status: response.status,
+          headers: {
+            "X-Cache": "MISS",
+          },
+        },
       );
     }
 
@@ -57,12 +83,27 @@ export async function GET(request: NextRequest) {
           error: "Upstream MTR API returned a non-JSON response.",
           details: rawText.slice(0, 500),
         },
-        { status: 502 },
+        {
+          status: 502,
+          headers: {
+            "X-Cache": "MISS",
+          },
+        },
       );
     }
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: 200 });
+    const data: unknown = await response.json();
+    scheduleCache.set(cacheKey, {
+      data,
+      expiresAt: Date.now() + CACHE_TTL_MS,
+    });
+
+    return NextResponse.json(data, {
+      status: 200,
+      headers: {
+        "X-Cache": "MISS",
+      },
+    });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Unknown fetch error";
@@ -71,7 +112,12 @@ export async function GET(request: NextRequest) {
         error: "Failed to fetch schedule from upstream MTR API.",
         details: message,
       },
-      { status: 502 },
+      {
+        status: 502,
+        headers: {
+          "X-Cache": "MISS",
+        },
+      },
     );
   }
 }
