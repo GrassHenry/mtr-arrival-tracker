@@ -18,7 +18,11 @@ export const metadata: Metadata = {
     "Real-time Hong Kong MTR next-train arrival tracker powered by Next.js.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
