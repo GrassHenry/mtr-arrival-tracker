@@ -25,6 +25,7 @@ npm test
 
 - **Next.js App Router** with TypeScript and Tailwind CSS.
 - **Server-side API Proxy (`app/api/mtr/route.ts`)**: Forwards requests to the official Hong Kong MTR schedule endpoint to avoid browser CORS restrictions, validates required `line` and `station` (`sta`) parameters, and caches responses in memory for 8 seconds per line/station (`X-Cache: HIT|MISS`) to stay within upstream rate limits.
+- **Station Fan-out Route (`app/api/mtr/station/route.ts`)**: Queries all lines serving an interchange station in parallel while reusing the shared 8-second schedule cache.
 - **Static Metadata (`lib/mtr-data.ts`)**: Generated from the official MTR lines and stations CSV (`data/mtr_lines_and_stations.csv`), providing typed line definitions, brand colors, ordered station lists, and bilingual station name lookup.
 - **Client Polling & Persistence (`app/page.tsx`, `lib/i18n.ts`)**: Pure React state with native `fetch` polling every 15 seconds, bilingual UI dictionary, and `localStorage` persistence for language (`mtr-lang`) and last-selected line/station (`mtr-selection`).
 - **Accessible Combobox (`components/SearchableSelect.tsx`)**: Custom keyboard- and mouse-accessible searchable combobox for line and station selection with zero extra dependencies.

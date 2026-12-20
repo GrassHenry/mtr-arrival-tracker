@@ -24,6 +24,8 @@ export const MESSAGES: Record<
     searchLinePlaceholder: string;
     searchStationPlaceholder: string;
     noResults: string;
+    showAllLines: string;
+    hideAllLines: string;
   }
 > = {
   en: {
@@ -49,6 +51,8 @@ export const MESSAGES: Record<
     searchLinePlaceholder: "Search line...",
     searchStationPlaceholder: "Search station...",
     noResults: "No matching results",
+    showAllLines: "Show all lines",
+    hideAllLines: "Hide all lines",
   },
   zhHant: {
     appTitle: "港鐵列車到站時間",
@@ -72,5 +76,7 @@ export const MESSAGES: Record<
     searchLinePlaceholder: "搜尋路綫...",
     searchStationPlaceholder: "搜尋車站...",
     noResults: "找不到符合的結果",
+    showAllLines: "顯示所有路線",
+    hideAllLines: "隱藏所有路線",
   },
 };

@@ -8,6 +8,7 @@ import {
 import { MESSAGES, type Language } from "@/lib/i18n";
 import {
   MTR_LINES,
+  getLinesForStation,
   getStationsForLine,
   resolveStationName,
 } from "@/lib/mtr-data";
@@ -19,6 +20,7 @@ const POLL_INTERVAL_MS = 15_000;
 const MAX_ROWS_PER_DIRECTION = 4;
 const LANG_STORAGE_KEY = "mtr-lang";
 const SELECTION_STORAGE_KEY = "mtr-selection";
+const SHOW_ALL_STORAGE_KEY = "mtr-show-all";
 
 interface MtrTrainEntry {
   seq?: string;
@@ -52,6 +54,18 @@ interface MtrApiResponse {
   error?: string | MtrApiErrorDetail;
 }
 
+interface StationFanoutLine {
+  line: string;
+  data: MtrApiResponse | null;
+  error?: string;
+}
+
+interface StationFanoutResponse {
+  station: string;
+  lines: StationFanoutLine[];
+  error?: string;
+}
+
 interface StoredSelection {
   line: string;
   station: string;
@@ -82,6 +96,10 @@ function writeStorage(key: string, value: string): void {
 function loadStoredLanguage(): Language {
   const saved = readStorage(LANG_STORAGE_KEY);
   return saved === "zhHant" || saved === "en" ? saved : DEFAULT_LANG;
+}
+
+function loadStoredShowAll(): boolean {
+  return readStorage(SHOW_ALL_STORAGE_KEY) === "true";
 }
 
 function loadStoredSelection(): StoredSelection {
@@ -190,8 +208,12 @@ export default function Home() {
   const [lang, setLang] = useState<Language>(DEFAULT_LANG);
   const [selectedLine, setSelectedLine] = useState(DEFAULT_LINE);
   const [selectedStation, setSelectedStation] = useState(DEFAULT_STATION);
+  const [showAllLines, setShowAllLines] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [schedule, setSchedule] = useState<MtrStationSchedule | null>(null);
+  const [allLinesData, setAllLinesData] = useState<StationFanoutLine[] | null>(
+    null,
+  );
   const [isDelayed, setIsDelayed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -204,6 +226,14 @@ export default function Home() {
     () => getStationsForLine(selectedLine),
     [selectedLine],
   );
+
+  const stationLines = useMemo(
+    () => getLinesForStation(selectedStation),
+    [selectedStation],
+  );
+
+  const isInterchange = stationLines.length > 1;
+  const effectiveShowAll = showAllLines && isInterchange;
 
   const activeLine = useMemo(
     () => MTR_LINES.find((line) => line.code === selectedLine),
@@ -236,9 +266,11 @@ export default function Home() {
     const timer = window.setTimeout(() => {
       const savedLang = loadStoredLanguage();
       const savedSelection = loadStoredSelection();
+      const savedShowAll = loadStoredShowAll();
       setLang(savedLang);
       setSelectedLine(savedSelection.line);
       setSelectedStation(savedSelection.station);
+      setShowAllLines(savedShowAll);
       setHydrated(true);
     }, 0);
 
@@ -248,7 +280,12 @@ export default function Home() {
   }, []);
 
   const fetchSchedule = useCallback(
-    async (line: string, station: string, setLoadingFirst = false) => {
+    async (
+      line: string,
+      station: string,
+      allLines: boolean,
+      setLoadingFirst = false,
+    ) => {
       abortControllerRef.current?.abort();
       const controller = new AbortController();
       abortControllerRef.current = controller;
@@ -259,12 +296,39 @@ export default function Home() {
       }
 
       try {
+        if (allLines) {
+          const res = await fetch(
+            `/api/mtr/station?station=${encodeURIComponent(station)}`,
+            { signal: controller.signal },
+          );
+          const body = (await res
+            .json()
+            .catch(() => null)) as StationFanoutResponse | null;
+
+          if (!res.ok) {
+            const message =
+              body && typeof body.error === "string"
+                ? body.error
+                : `Request failed with status ${res.status}`;
+            throw new Error(message);
+          }
+
+          const lines = body?.lines ?? [];
+          setAllLinesData(lines);
+          setSchedule(null);
+          setIsDelayed(lines.some((entry) => entry.data?.isdelay === "Y"));
+          setLastUpdated(formatTimestamp(new Date()));
+          return;
+        }
+
         const res = await fetch(
           `/api/mtr?line=${encodeURIComponent(line)}&station=${encodeURIComponent(station)}`,
           { signal: controller.signal },
         );
 
-        const body = (await res.json().catch(() => null)) as MtrApiResponse | null;
+        const body = (await res
+          .json()
+          .catch(() => null)) as MtrApiResponse | null;
 
         if (!res.ok) {
           const message =
@@ -279,8 +343,10 @@ export default function Home() {
             body?.error && typeof body.error === "object"
               ? body.error.errorMsg ?? body.error.errorCode
               : undefined;
-          const message = detail ?? body?.message ?? MESSAGES[lang].noScheduleFallback;
+          const message =
+            detail ?? body?.message ?? MESSAGES[lang].noScheduleFallback;
           setSchedule(null);
+          setAllLinesData(null);
           setIsDelayed(false);
           setError(message);
           setLastUpdated(formatTimestamp(new Date()));
@@ -292,6 +358,7 @@ export default function Home() {
 
         if (!stationData) {
           setSchedule(null);
+          setAllLinesData(null);
           setIsDelayed(false);
           setError(`No arrival data found for ${line} / ${station}.`);
           setLastUpdated(formatTimestamp(new Date()));
@@ -299,6 +366,7 @@ export default function Home() {
         }
 
         setIsDelayed(body.isdelay === "Y");
+        setAllLinesData(null);
         setSchedule(stationData);
         setLastUpdated(formatTimestamp(new Date()));
       } catch (err) {
@@ -306,6 +374,7 @@ export default function Home() {
           return;
         }
         setSchedule(null);
+        setAllLinesData(null);
         setIsDelayed(false);
         setError(
           err instanceof Error ? err.message : "Failed to load MTR schedule.",
@@ -325,11 +394,11 @@ export default function Home() {
     }
 
     const initialTimer = window.setTimeout(() => {
-      fetchSchedule(selectedLine, selectedStation, false);
+      fetchSchedule(selectedLine, selectedStation, effectiveShowAll, false);
     }, 0);
 
     const intervalId = window.setInterval(() => {
-      fetchSchedule(selectedLine, selectedStation, true);
+      fetchSchedule(selectedLine, selectedStation, effectiveShowAll, true);
     }, POLL_INTERVAL_MS);
 
     return () => {
@@ -337,12 +406,26 @@ export default function Home() {
       window.clearInterval(intervalId);
       abortControllerRef.current?.abort();
     };
-  }, [hydrated, selectedLine, selectedStation, fetchSchedule]);
+  }, [
+    hydrated,
+    selectedLine,
+    selectedStation,
+    effectiveShowAll,
+    fetchSchedule,
+  ]);
 
   function handleLanguageToggle() {
     const nextLang: Language = lang === "en" ? "zhHant" : "en";
     setLang(nextLang);
     writeStorage(LANG_STORAGE_KEY, nextLang);
+  }
+
+  function handleShowAllToggle() {
+    const next = !showAllLines;
+    setShowAllLines(next);
+    writeStorage(SHOW_ALL_STORAGE_KEY, String(next));
+    setLoading(true);
+    setError(null);
   }
 
   function handleLineChange(nextLine: string) {
@@ -376,7 +459,7 @@ export default function Home() {
   }
 
   function handleManualRefresh() {
-    fetchSchedule(selectedLine, selectedStation, true);
+    fetchSchedule(selectedLine, selectedStation, effectiveShowAll, true);
   }
 
   const upTrains = schedule?.UP ?? [];
@@ -457,6 +540,23 @@ export default function Home() {
         </div>
       </section>
 
+      {isInterchange && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={handleShowAllToggle}
+            aria-pressed={showAllLines}
+            className={`rounded-md border px-3 py-1.5 text-sm font-medium shadow-sm transition ${
+              showAllLines
+                ? "border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+            }`}
+          >
+            {showAllLines ? t.hideAllLines : t.showAllLines}
+          </button>
+        </div>
+      )}
+
       {isDelayed && (
         <div
           role="status"
@@ -475,13 +575,13 @@ export default function Home() {
         </div>
       )}
 
-      {!error && loading && !schedule && (
+      {!error && loading && !schedule && !allLinesData && (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {t.loadingSchedule}
         </p>
       )}
 
-      {!error && schedule && (
+      {!error && !effectiveShowAll && schedule && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <DirectionCard
             title={t.upDirection}
@@ -495,6 +595,67 @@ export default function Home() {
             lang={lang}
             accentColor={activeLine?.color}
           />
+        </div>
+      )}
+
+      {!error && effectiveShowAll && allLinesData && (
+        <div className="flex flex-col gap-6">
+          {allLinesData.map((entry) => {
+            const lineMeta = MTR_LINES.find((l) => l.code === entry.line);
+            const lineName = lineMeta
+              ? `${lang === "zhHant" ? lineMeta.nameZh : lineMeta.nameEn} (${entry.line})`
+              : entry.line;
+            const key = `${entry.line}-${selectedStation}`;
+            const lineSchedule = entry.data?.data?.[key] ?? null;
+            const lineError =
+              entry.error ??
+              (entry.data?.status === 0
+                ? entry.data.error && typeof entry.data.error === "object"
+                  ? (entry.data.error.errorMsg ?? entry.data.error.errorCode)
+                  : (entry.data.message ?? t.noScheduleFallback)
+                : undefined);
+
+            return (
+              <div key={entry.line} className="flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  {lineMeta && (
+                    <span
+                      className="inline-block h-3 w-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: lineMeta.color }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                    {lineName}
+                  </h2>
+                </div>
+
+                {lineError ? (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
+                  >
+                    {lineError}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <DirectionCard
+                      title={t.upDirection}
+                      trains={lineSchedule?.UP ?? []}
+                      lang={lang}
+                      accentColor={lineMeta?.color}
+                    />
+                    <DirectionCard
+                      title={t.downDirection}
+                      trains={lineSchedule?.DOWN ?? []}
+                      lang={lang}
+                      accentColor={lineMeta?.color}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </main>

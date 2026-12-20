@@ -715,6 +715,13 @@ export function getStationsForLine(lineCode: string): MtrStation[] {
     .filter((station): station is MtrStation => station !== undefined);
 }
 
+export function getLinesForStation(stationCode: string): string[] {
+  const normalized = stationCode.toUpperCase();
+  return Object.entries(LINE_STATION_CODES)
+    .filter(([, codes]) => codes.includes(normalized))
+    .map(([lineCode]) => lineCode);
+}
+
 export function resolveStationName(
   stationCode: string,
   lang: "en" | "zhHant" = "en",
