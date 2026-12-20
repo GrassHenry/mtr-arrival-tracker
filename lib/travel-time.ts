@@ -37,6 +37,7 @@ export const AVERAGE_HEADWAY: Readonly<Record<string, number>> = {
 interface ScheduleTrainLike {
   seq?: string;
   dest?: string;
+  time?: string;
   ttnt?: string;
 }
 
@@ -166,4 +167,125 @@ export function getEarliestWaitMinutes(
     return Math.min(...validTtnts);
   }
   return AVERAGE_HEADWAY[line.toUpperCase()] ?? 3;
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) {
+    return sorted[mid];
+  }
+  return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+function parseArrivalEpochMinutes(train: ScheduleTrainLike): number | null {
+  const ttnt = Number(train.ttnt);
+  if (!Number.isFinite(ttnt) || !train.time) {
+    return null;
+  }
+  const normalized = train.time.includes("T")
+    ? train.time
+    : train.time.replace(" ", "T");
+  const parsed = Date.parse(normalized);
+  if (!Number.isFinite(parsed)) {
+    return null;
+  }
+  return parsed / 60_000 + ttnt;
+}
+
+/**
+ * Matches trains across two single-station schedule responses for the same
+ * line and direction. Tries `seq` matching first, then falls back to matching
+ * by absolute arrival time (`time + ttnt`) within ±1 minute.
+ * Returns the median positive `ttnt_to - ttnt_from` difference, or `null`.
+ */
+export function computeLegMinutes(
+  line: string,
+  fromStation: string,
+  toStation: string,
+  direction: "UP" | "DOWN",
+  scheduleFrom: ScheduleResponseLike | null | undefined,
+  scheduleTo: ScheduleResponseLike | null | undefined,
+  hopCount: number,
+): number | null {
+  if (hopCount < 1) {
+    return null;
+  }
+
+  const lineUpper = line.toUpperCase();
+  const fromTrains =
+    scheduleFrom?.data?.[`${lineUpper}-${fromStation.toUpperCase()}`]?.[
+      direction
+    ] ?? [];
+  const toTrains =
+    scheduleTo?.data?.[`${lineUpper}-${toStation.toUpperCase()}`]?.[
+      direction
+    ] ?? [];
+
+  if (fromTrains.length === 0 || toTrains.length === 0) {
+    return null;
+  }
+
+  // 1. Try matching by `seq`
+  const toBySeq = new Map<string, number>();
+  for (const train of toTrains) {
+    const ttnt = Number(train.ttnt);
+    if (train.seq && Number.isFinite(ttnt)) {
+      toBySeq.set(train.seq, ttnt);
+    }
+  }
+
+  const seqDiffs: number[] = [];
+  for (const train of fromTrains) {
+    const fromTtnt = Number(train.ttnt);
+    if (!train.seq || !Number.isFinite(fromTtnt)) {
+      continue;
+    }
+    const toTtnt = toBySeq.get(train.seq);
+    if (toTtnt !== undefined) {
+      const diff = toTtnt - fromTtnt;
+      if (diff > 0) {
+        seqDiffs.push(diff);
+      }
+    }
+  }
+
+  if (seqDiffs.length > 0) {
+    return median(seqDiffs);
+  }
+
+  // 2. Fallback: match by absolute arrival time (`time + ttnt`) within ±1 min
+  const toWithEpoch = toTrains
+    .map((train) => ({
+      ttnt: Number(train.ttnt),
+      epochMin: parseArrivalEpochMinutes(train),
+    }))
+    .filter(
+      (item): item is { ttnt: number; epochMin: number } =>
+        Number.isFinite(item.ttnt) && item.epochMin !== null,
+    );
+
+  const timeDiffs: number[] = [];
+  for (const train of fromTrains) {
+    const fromTtnt = Number(train.ttnt);
+    const fromEpoch = parseArrivalEpochMinutes(train);
+    if (!Number.isFinite(fromTtnt) || fromEpoch === null) {
+      continue;
+    }
+    for (const candidate of toWithEpoch) {
+      if (Math.abs(candidate.epochMin - fromEpoch) <= 1) {
+        const diff = candidate.ttnt - fromTtnt;
+        if (diff > 0) {
+          timeDiffs.push(diff);
+          break;
+        }
+      }
+    }
+  }
+
+  if (timeDiffs.length > 0) {
+    return median(timeDiffs);
+  }
+
+  return null;
 }

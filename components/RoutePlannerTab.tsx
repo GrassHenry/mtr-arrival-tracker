@@ -16,9 +16,11 @@ import { getLegDirection, planRoute } from "@/lib/route-planner";
 import {
   FALLBACK_SEGMENT_MINUTES,
   INTERCHANGE_WALK_MINUTES,
+  computeLegMinutes,
   getCachedSegmentTimes,
   getEarliestWaitMinutes,
   parseSegmentTimes,
+  type RouteLeg,
   type RoutePlan,
   type ScheduleResponseLike,
 } from "@/lib/travel-time";
@@ -69,41 +71,78 @@ export function RoutePlannerTab({
         setLoading(true);
       }
 
-      const enrichedLegs = await Promise.all(
-        basePlan.legs.map(async (leg) => {
-          const direction = getLegDirection(
-            leg.line,
-            leg.fromStation,
-            leg.toStation,
-          );
+      const enrichedLegs: RouteLeg[] = [];
+      for (let legIdx = 0; legIdx < basePlan.legs.length; legIdx++) {
+        if (cancelled) {
+          return;
+        }
+        if (legIdx > 0) {
+          await new Promise((resolve) => window.setTimeout(resolve, 200));
+          if (cancelled) {
+            return;
+          }
+        }
 
-          let schedule: ScheduleResponseLike | null = null;
+        const leg = basePlan.legs[legIdx];
+        const direction = getLegDirection(
+          leg.line,
+          leg.fromStation,
+          leg.toStation,
+        );
+
+        const fetchOne = async (
+          lineCode: string,
+          stationCode: string,
+        ): Promise<ScheduleResponseLike | null> => {
           try {
             const res = await fetch(
-              `/api/mtr?line=${encodeURIComponent(leg.line)}&station=${encodeURIComponent(leg.fromStation)}`,
+              `/api/mtr?line=${encodeURIComponent(lineCode)}&station=${encodeURIComponent(stationCode)}`,
               { signal: controller.signal },
             );
             if (res.ok) {
-              schedule = (await res.json()) as ScheduleResponseLike;
+              return (await res.json()) as ScheduleResponseLike;
             }
           } catch {
-            // Fall back to average headway / cached segment times below.
+            // Fall back to headway / cached segment times below.
           }
+          return null;
+        };
 
-          const waitMinutes = getEarliestWaitMinutes(
-            leg.line,
-            leg.fromStation,
-            direction,
-            schedule,
-          );
+        // Fetch both endpoints in parallel (reusing fromStation response for wait time)
+        const [scheduleFrom, scheduleTo] = await Promise.all([
+          fetchOne(leg.line, leg.fromStation),
+          fetchOne(leg.line, leg.toStation),
+        ]);
 
+        const waitMinutes = getEarliestWaitMinutes(
+          leg.line,
+          leg.fromStation,
+          direction,
+          scheduleFrom,
+        );
+
+        const hopCount = leg.stations.length - 1;
+        const computedMinutes = computeLegMinutes(
+          leg.line,
+          leg.fromStation,
+          leg.toStation,
+          direction,
+          scheduleFrom,
+          scheduleTo,
+          hopCount,
+        );
+
+        let rideMinutes: number;
+        if (computedMinutes !== null) {
+          rideMinutes = computedMinutes;
+        } else {
           const orderedLineStations = getStationsForLine(leg.line).map(
             (s) => s.code,
           );
           const freshSegments = parseSegmentTimes(
             leg.line,
             direction,
-            schedule,
+            scheduleFrom,
             orderedLineStations,
           );
           const cachedSegments =
@@ -111,19 +150,19 @@ export function RoutePlannerTab({
               ? freshSegments
               : (getCachedSegmentTimes(leg.line, direction) ?? {});
 
-          let rideMinutes = 0;
-          for (let i = 0; i < leg.stations.length - 1; i++) {
+          rideMinutes = 0;
+          for (let i = 0; i < hopCount; i++) {
             const segKey = `${leg.stations[i]}->${leg.stations[i + 1]}`;
             rideMinutes += cachedSegments[segKey] ?? FALLBACK_SEGMENT_MINUTES;
           }
+        }
 
-          return {
-            ...leg,
-            minutes: rideMinutes,
-            waitMinutes,
-          };
-        }),
-      );
+        enrichedLegs.push({
+          ...leg,
+          minutes: rideMinutes,
+          waitMinutes,
+        });
+      }
 
       if (cancelled) {
         return;
