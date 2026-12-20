@@ -1,0 +1,85 @@
+{
+  "TWL-CEN": {
+    "UP": { "first": "06:06", "last": "00:54" }
+  },
+  "TWL-ADM": {
+    "UP": { "first": "06:08", "last": "00:56" },
+    "DOWN": { "first": "06:00", "last": "00:56" }
+  },
+  "TWL-TST": {
+    "UP": { "first": "06:11", "last": "00:59" },
+    "DOWN": { "first": "05:57", "last": "00:53" }
+  },
+  "TWL-MOK": {
+    "UP": { "first": "06:17", "last": "01:05" },
+    "DOWN": { "first": "05:51", "last": "00:47" }
+  },
+  "TWL-TSW": {
+    "DOWN": { "first": "05:30", "last": "00:30" }
+  },
+  "ISL-KET": {
+    "UP": { "first": "06:00", "last": "00:50" }
+  },
+  "ISL-CEN": {
+    "UP": { "first": "06:07", "last": "00:57" },
+    "DOWN": { "first": "06:08", "last": "00:56" }
+  },
+  "ISL-ADM": {
+    "UP": { "first": "06:09", "last": "00:59" },
+    "DOWN": { "first": "06:06", "last": "00:54" }
+  },
+  "ISL-CAB": {
+    "UP": { "first": "06:13", "last": "01:03" },
+    "DOWN": { "first": "06:02", "last": "00:50" }
+  },
+  "ISL-CHW": {
+    "DOWN": { "first": "05:55", "last": "00:35" }
+  },
+  "KTL-WHA": {
+    "UP": { "first": "06:10", "last": "00:40" }
+  },
+  "KTL-MOK": {
+    "UP": { "first": "06:16", "last": "00:46" },
+    "DOWN": { "first": "06:08", "last": "00:52" }
+  },
+  "KTL-TIK": {
+    "DOWN": { "first": "05:50", "last": "00:35" }
+  },
+  "EAL-ADM": {
+    "UP": { "first": "05:55", "last": "00:28" }
+  },
+  "EAL-SHT": {
+    "UP": { "first": "06:14", "last": "00:47" },
+    "DOWN": { "first": "05:35", "last": "00:20" }
+  },
+  "SIL-ADM": {
+    "UP": { "first": "06:00", "last": "01:05" }
+  },
+  "SIL-SOH": {
+    "DOWN": { "first": "05:55", "last": "00:50" }
+  },
+  "TCL-HOK": {
+    "UP": { "first": "06:01", "last": "00:50" }
+  },
+  "TCL-TUC": {
+    "DOWN": { "first": "06:02", "last": "00:43" }
+  },
+  "AEL-HOK": {
+    "UP": { "first": "05:50", "last": "00:48" }
+  },
+  "AEL-AWE": {
+    "DOWN": { "first": "06:00", "last": "00:45" }
+  },
+  "TKL-NOP": {
+    "UP": { "first": "06:13", "last": "01:12" }
+  },
+  "TKL-POA": {
+    "DOWN": { "first": "06:00", "last": "00:50" }
+  },
+  "DRL-SUN": {
+    "UP": { "first": "06:15", "last": "00:40" }
+  },
+  "DRL-DIS": {
+    "DOWN": { "first": "06:20", "last": "00:40" }
+  }
+}

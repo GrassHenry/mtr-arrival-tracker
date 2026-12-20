@@ -12,6 +12,13 @@ import {
   getStationsForLine,
   resolveStationName,
 } from "@/lib/mtr-data";
+import {
+  getHongKongMinutes,
+  getServiceHours,
+  isApproachingLastTrain,
+  isBeforeFirstTrain,
+  type ServiceHours,
+} from "@/lib/mtr-service-hours";
 
 const DEFAULT_LINE = "TWL";
 const DEFAULT_STATION = "CEN";
@@ -152,14 +159,25 @@ function DirectionCard({
   trains,
   lang,
   accentColor,
+  serviceHours,
 }: {
   title: string;
   trains: MtrTrainEntry[];
   lang: Language;
   accentColor?: string;
+  serviceHours: ServiceHours | null;
 }) {
   const t = MESSAGES[lang];
   const visibleTrains = trains.slice(0, MAX_ROWS_PER_DIRECTION);
+  const currentHkMinutes = getHongKongMinutes();
+  const showFirstTrain =
+    visibleTrains.length === 0 &&
+    serviceHours !== null &&
+    isBeforeFirstTrain(currentHkMinutes, serviceHours);
+  const showLastTrain =
+    visibleTrains.length < MAX_ROWS_PER_DIRECTION &&
+    serviceHours !== null &&
+    isApproachingLastTrain(currentHkMinutes, serviceHours, 30);
 
   return (
     <section
@@ -171,7 +189,11 @@ function DirectionCard({
       </h2>
 
       {visibleTrains.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.noTrains}</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          {showFirstTrain
+            ? t.firstTrainAt.replace("{time}", serviceHours.first)
+            : t.noTrains}
+        </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -199,6 +221,12 @@ function DirectionCard({
             </tbody>
           </table>
         </div>
+      )}
+
+      {showLastTrain && (
+        <p className="mt-3 border-t border-zinc-100 pt-2 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+          {t.lastTrainAt.replace("{time}", serviceHours.last)}
+        </p>
       )}
     </section>
   );
@@ -588,12 +616,18 @@ export default function Home() {
             trains={upTrains}
             lang={lang}
             accentColor={activeLine?.color}
+            serviceHours={getServiceHours(selectedLine, selectedStation, "UP")}
           />
           <DirectionCard
             title={t.downDirection}
             trains={downTrains}
             lang={lang}
             accentColor={activeLine?.color}
+            serviceHours={getServiceHours(
+              selectedLine,
+              selectedStation,
+              "DOWN",
+            )}
           />
         </div>
       )}
@@ -644,12 +678,22 @@ export default function Home() {
                       trains={lineSchedule?.UP ?? []}
                       lang={lang}
                       accentColor={lineMeta?.color}
+                      serviceHours={getServiceHours(
+                        entry.line,
+                        selectedStation,
+                        "UP",
+                      )}
                     />
                     <DirectionCard
                       title={t.downDirection}
                       trains={lineSchedule?.DOWN ?? []}
                       lang={lang}
                       accentColor={lineMeta?.color}
+                      serviceHours={getServiceHours(
+                        entry.line,
+                        selectedStation,
+                        "DOWN",
+                      )}
                     />
                   </div>
                 )}

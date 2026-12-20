@@ -34,6 +34,8 @@ npm test
 
 Real-time arrival data is provided by Hong Kong MTR / [data.gov.hk](https://data.gov.hk/) open data (`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php`). No API key or authentication is required.
 
+- **Service hours data**: First- and last-train times in `data/mtr-service-hours.json` are manually compiled reference times based on [MTR Service Hours](https://www.mtr.com.hk/en/customer/services/service_hours.html). Times may change; check official MTR announcements for the latest schedule.
+
 ## Disclaimer
 
 This is an unofficial third-party application. Arrival times and service status are provided by Hong Kong MTR open data and are not guaranteed to be accurate.

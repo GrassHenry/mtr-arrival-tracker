@@ -26,6 +26,8 @@ export const MESSAGES: Record<
     noResults: string;
     showAllLines: string;
     hideAllLines: string;
+    firstTrainAt: string;
+    lastTrainAt: string;
   }
 > = {
   en: {
@@ -53,6 +55,8 @@ export const MESSAGES: Record<
     noResults: "No matching results",
     showAllLines: "Show all lines",
     hideAllLines: "Hide all lines",
+    firstTrainAt: "First train at {time}",
+    lastTrainAt: "Last train departs at {time}",
   },
   zhHant: {
     appTitle: "港鐵列車到站時間",
@@ -78,5 +82,7 @@ export const MESSAGES: Record<
     noResults: "找不到符合的結果",
     showAllLines: "顯示所有路線",
     hideAllLines: "隱藏所有路線",
+    firstTrainAt: "首班車將於 {time} 開出",
+    lastTrainAt: "尾班車將於 {time} 開出",
   },
 };
